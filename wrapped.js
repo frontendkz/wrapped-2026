@@ -25,6 +25,14 @@ function draw() {
       cell.textContent = text;
       if (j === metric+1) cell.className = 'on';
     });
+    const cardButton = () => {
+      const button = node('button', 'Карточка');
+      button.className = 'openCard';
+      button.setAttribute('aria-label', 'Карточка ' + row[0]);
+      button.onclick = () => openCard(row);
+      return button;
+    };
+    tr.insertCell().append(cardButton());
     const details = document.createElement('details');
     const summary = document.createElement('summary');
     const value = node('strong', row[metric]);
@@ -32,7 +40,10 @@ function draw() {
     const list = document.createElement('dl');
     row.slice(1).forEach((n,j) => list.append(node('dt', columns[j+2].textContent),node('dd',n)));
     details.append(summary,list);
-    compact.append(details);
+    const entry = document.createElement('div');
+    entry.className = 'entry';
+    entry.append(details,cardButton());
+    compact.append(entry);
   });
   q('#matches').textContent = total
     ? columns[metric+1].textContent + ' · ' + Math.min(limit,total) + ' из ' + total
