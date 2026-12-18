@@ -10,6 +10,33 @@ const cardBase = 'https://frontendkz.github.io/wrapped-2026/#card/';
 let activeFile, activeUrl, revision = 0;
 const logo = q('nav img');
 
+// Fetch the quote collection only when someone heads for the ranking.
+// Self-contained offline copies already include it.
+let quotesReady;
+function loadQuotes() {
+  if (typeof cardQuotes !== 'undefined') return Promise.resolve(cardQuotes);
+  if (!quotesReady) {
+    quotesReady = new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = 'quotes.js';
+      script.onload = () => resolve(typeof cardQuotes === 'undefined' ? null : cardQuotes);
+      script.onerror = () => {
+        quotesReady = null;
+        script.remove();
+        resolve(null);
+      };
+      document.head.append(script);
+    });
+  }
+  return quotesReady;
+}
+for (const link of document.querySelectorAll('.myCard, a[href="#rank"]')) {
+  link.addEventListener('click',loadQuotes);
+  link.addEventListener('pointerenter',loadQuotes,{once:true});
+}
+q('#rank').addEventListener('focusin',loadQuotes,{once:true});
+if (location.hash === '#mine' || location.hash === '#rank') loadQuotes();
+
 function highlight(row) {
   if (row[1] === 1) return row[3] >= 5 ? 'Камео года' : 'Одно сообщение за год';
   const ranks = categories.map((_,i)=>1+people.filter(other=>other[i+1]>row[i+1]).length);
@@ -48,7 +75,7 @@ function wrapQuote(ctx, message) {
   throw new Error('Quote exceeds card');
 }
 
-async function makeCard(row, quote=cardQuotes.get(row[0])?.[0]) {
+async function makeCard(row, quote) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1350;
@@ -132,6 +159,16 @@ async function makeCard(row, quote=cardQuotes.get(row[0])?.[0]) {
   });
   rect(0,1238,1080,112,0,lime);
   text('frontendkz.github.io/wrapped-2026',64,1309,40,ink);
+  // Chrome can defer the first HTMLCanvasElement.toBlob until an idle period.
+  // Keep text rendering on the document canvas for consistent font metrics.
+  if (typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype.convertToBlob) {
+    const encoder = new OffscreenCanvas(canvas.width,canvas.height);
+    const context = encoder.getContext('2d');
+    if (context) {
+      context.drawImage(canvas,0,0);
+      return encoder.convertToBlob({type:'image/png'});
+    }
+  }
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob ? resolve(blob) : reject(new Error('PNG')), 'image/png'));
 }
 
@@ -143,8 +180,18 @@ function releasePreview() {
   activeFile=null;
 }
 
-function openCard(row, mode) {
-  const options = [...(cardQuotes.get(row[0]) || []),null];
+async function openCard(row, mode) {
+  const request = ++revision;
+  releasePreview();
+  variants.hidden=original.hidden=copyLink.hidden=manualLink.hidden=true;
+  q('.cardActions').hidden=true;
+  statusLine.textContent='Готовим карточку…';
+  if (!personal.open) personal.showModal();
+  personal.scrollTop=0;
+  const quotes = await loadQuotes();
+  if (request!==revision || !personal.open) return;
+  copyLink.hidden=false;
+  const options = [...(quotes?.get(row[0]) || []),null];
   const selected = options.find(item=>(item?.kind || 'stats')===mode);
   variants.replaceChildren();
   variants.hidden=options.length===1;
@@ -152,21 +199,19 @@ function openCard(row, mode) {
     const button=document.createElement('button');
     button.value=item?.kind || 'stats';
     button.textContent=modes[button.value];
-    button.onclick=()=>renderCard(row,item);
+    button.onclick=()=>renderCard(row,item,options[0]);
     variants.append(button);
   }
-  if (!personal.open) personal.showModal();
-  personal.scrollTop=0;
-  renderCard(row,selected===undefined ? options[0] : selected);
+  await renderCard(row,selected===undefined ? options[0] : selected,options[0],!quotes);
 }
 
-async function renderCard(row,quote) {
+async function renderCard(row,quote,primary,offline=false) {
   const current = ++revision;
   releasePreview();
   const mode=quote?.kind || 'stats';
   for (const button of variants.children) button.setAttribute('aria-pressed',button.value===mode);
   activeUrl=cardBase+encodeURIComponent(row[0]);
-  if (mode!==(cardQuotes.get(row[0])?.[0]?.kind || 'stats')) activeUrl+='/'+mode;
+  if (offline || mode!==(primary?.kind || 'stats')) activeUrl+='/'+mode;
   original.hidden=!quote;
   if (quote) original.href='https://t.me/frontendkz/'+quote.id;
   if (location.hash.startsWith('#card/')) history.replaceState(null,'','#card/'+activeUrl.slice(cardBase.length));
@@ -188,7 +233,7 @@ async function renderCard(row,quote) {
     sendLink.hidden=!!activeFile;
     sendLink.href='https://t.me/share/url?'+new URLSearchParams({url:activeUrl,text:'Мой Frontend KZ Wrapped 2026'});
     q('.cardActions').hidden=false;
-    statusLine.textContent='';
+    statusLine.textContent=offline ? 'Цитаты не загрузились. Доступна карточка со статистикой.' : '';
   } catch {
     if (current===revision) statusLine.textContent='Не удалось собрать PNG. Открой ссылку в браузере и попробуй ещё раз.';
   }

@@ -6,45 +6,53 @@ const node = (tag, text) => {
   return element;
 };
 
-function draw() {
-  const metric = sort.selectedIndex + 1;
-  const query = find.value.trim().toLowerCase();
-  const rows = [...people].sort((a,b) => b[metric] - a[metric]);
-  const body = q('tbody');
-  body.replaceChildren();
-  compact.replaceChildren();
-  columns.forEach(col => col.removeAttribute('aria-sort'));
-  columns[metric+1].setAttribute('aria-sort', 'descending');
-  let total = 0, position = 0;
-  rows.forEach((row, i) => {
-    if (!i || row[metric] !== rows[i-1][metric]) position = i+1;
-    if (!row[0].toLowerCase().includes(query) || ++total > limit) return;
-    const tr = body.insertRow();
-    [position,...row].forEach((text,j) => {
-      const cell = tr.insertCell();
-      cell.textContent = text;
-      if (j === metric+1) cell.className = 'on';
-    });
-    const cardButton = () => {
-      const button = node('button', 'Карточка');
-      button.className = 'openCard';
-      button.setAttribute('aria-label', 'Карточка ' + row[0]);
-      button.onclick = () => openCard(row);
-      return button;
-    };
-    tr.insertCell().append(cardButton());
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    const value = node('strong', row[metric]);
-    summary.append(node('span', position), node('b', row[0]), value);
+const narrow = matchMedia('(max-width:960px)');
+const body = q('tbody');
+let results = [];
+
+function cardButton(row) {
+  const button = node('button', 'Карточка');
+  button.className = 'openCard';
+  button.setAttribute('aria-label', 'Карточка ' + row[0]);
+  button.onclick = () => openCard(row);
+  return button;
+}
+
+function compactEntry(row, position, metric) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.append(node('span', position), node('b', row[0]), node('strong',row[metric]));
+  details.append(summary);
+  details.addEventListener('toggle', () => {
     const list = document.createElement('dl');
     row.slice(1).forEach((n,j) => list.append(node('dt', columns[j+2].textContent),node('dd',n)));
-    details.append(summary,list);
-    const entry = document.createElement('div');
-    entry.className = 'entry';
-    entry.append(details,cardButton());
-    compact.append(entry);
+    details.append(list);
+  }, {once:true});
+  const entry = document.createElement('div');
+  entry.className = 'entry';
+  entry.append(details,cardButton(row));
+  return entry;
+}
+
+function tableEntry(row, position, metric) {
+  const tr = document.createElement('tr');
+  [position,...row].forEach((text,j) => {
+    const cell = tr.insertCell();
+    cell.textContent = text;
+    if (j === metric+1) cell.className = 'on';
   });
+  tr.insertCell().append(cardButton(row));
+  return tr;
+}
+
+function appendPage(start) {
+  const metric = sort.selectedIndex+1;
+  const total = results.length;
+  const container = narrow.matches ? compact : body;
+  const entry = narrow.matches ? compactEntry : tableEntry;
+  for (const {row,position} of results.slice(start,limit)) {
+    container.append(entry(row,position,metric));
+  }
   q('#matches').textContent = total
     ? columns[metric+1].textContent + ' · ' + Math.min(limit,total) + ' из ' + total
     : 'Совпадений нет. Попробуй часть ника или имени.';
@@ -52,18 +60,36 @@ function draw() {
   more.hidden = total <= limit;
   more.textContent = 'Ещё ' + Math.min(20,Math.max(0,total-limit));
 }
+
+function draw() {
+  const metric = sort.selectedIndex+1;
+  const query = find.value.trim().toLowerCase();
+  const rows = [...people].sort((a,b) => b[metric] - a[metric]);
+  body.replaceChildren();
+  compact.replaceChildren();
+  columns.forEach(col => col.removeAttribute('aria-sort'));
+  columns[metric+1].setAttribute('aria-sort', 'descending');
+  results = [];
+  let position = 0;
+  rows.forEach((row,i) => {
+    if (!i || row[metric]!==rows[i-1][metric]) position=i+1;
+    if (row[0].toLowerCase().includes(query)) results.push({row,position});
+  });
+  appendPage(0);
+}
 find.oninput = sort.onchange = () => {limit=20; draw()};
 more.onclick = () => {
   const first = limit;
   limit+=20;
-  draw();
-  if (compact.offsetWidth) compact.children[first].querySelector('summary').focus();
+  appendPage(first);
+  if (narrow.matches) compact.children[first].querySelector('summary').focus();
   else {
-    const row = q('tbody').rows[first];
+    const row = body.rows[first];
     row.tabIndex = -1;
     row.focus();
   }
 };
+narrow.addEventListener('change',draw);
 draw();
 
 const mobile = matchMedia('(max-width:800px),(pointer:coarse)');
@@ -74,17 +100,21 @@ const monthNames = Array.from({length:12},(_,m) => new Date(2026,m,1).toLocaleSt
 monthNames.forEach((name,i) => month.add(new Option(name[0].toUpperCase()+name.slice(1),i)));
 const peak = Math.max(...days.map(d=>d[0]));
 let selected = days.findIndex(([n]) => n === peak);
+const dateFormat = new Intl.DateTimeFormat("ru",{day:"numeric",month:"long"});
 function stats(i) {
   const [n,u] = days[i];
-  return dates[i].toLocaleDateString('ru',{day:'numeric',month:'long'})+' · сообщений '+n+' · авторов '+u;
+  return dateFormat.format(dates[i])+' · сообщений '+n+' · авторов '+u;
 }
 function selectDay(i) {
-  selected = i;
-  for (const b of calendar.children) {
-    const active = Number(b.value) === selected;
-    b.tabIndex = active ? 0 : -1;
-    b.setAttribute('aria-pressed',active);
+  const old = calendar.querySelector('[aria-pressed="true"]');
+  if (old) {
+    old.tabIndex = -1;
+    old.setAttribute('aria-pressed','false');
   }
+  selected = i;
+  const current = calendar.querySelector('[value="'+i+'"]');
+  current.tabIndex = 0;
+  current.setAttribute('aria-pressed','true');
   q('#date').textContent = stats(i);
 }
 function renderCalendar() {
@@ -107,6 +137,8 @@ function renderCalendar() {
     }
     const b = node('button',date.getDate());
     b.value = i;
+    b.tabIndex = -1;
+    b.setAttribute('aria-pressed','false');
     b.title = stats(i);
     b.setAttribute('aria-label',b.title);
     const level = [1,10,30,75,150].filter(x=>n>=x).length;
@@ -114,7 +146,7 @@ function renderCalendar() {
     if (level===3 || level===4) b.className = 'deep';
     if (mobile.matches && date.getDate()===1) b.style.gridColumn = mondayIndex(date)+1;
     b.onclick = b.onfocus = () => selectDay(i);
-    b.onpointermove = () => {if (!mobile.matches && !calendar.matches(':focus-within')) q('#date').textContent = stats(i)};
+    b.onpointerenter = () => {if (!mobile.matches && !calendar.matches(':focus-within')) q('#date').textContent = b.title};
     calendar.append(b);
   });
   selectDay(selected);
@@ -125,9 +157,12 @@ calendar.onkeydown = e => {
   const step = steps[['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key)];
   if (!step) return;
   e.preventDefault();
-  selected = Math.min(days.length-1, Math.max(0,selected+step));
-  renderCalendar();
-  calendar.querySelector('[tabindex="0"]').focus();
+  const next = Math.min(days.length-1, Math.max(0,selected+step));
+  if (mobile.matches && dates[next].getMonth()!==dates[selected].getMonth()) {
+    selected = next;
+    renderCalendar();
+  }
+  calendar.querySelector('[value="'+next+'"]').focus();
 };
 function setMonth(m) {
   selected = dates.findIndex(d=>d.getMonth()===m);
