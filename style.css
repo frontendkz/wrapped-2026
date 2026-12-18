@@ -301,3 +301,10 @@ html:has(#personal[open]){overflow:hidden}
  header .split>svg{width:24%;right:7px}
  #personal{padding-inline:10px}
 }
+
+#variants:not([hidden]){display:flex;gap:4px;margin:0 0 12px}
+#variants button{flex:1;padding:7px 3px;min-height:44px;font-size:13px;background:#eae6dc;color:#201c2b;border:none}
+#variants button[aria-pressed="false"]:hover{background:#dfd7fc}
+#variants button[aria-pressed="true"]{background:var(--v);color:white}
+#original:not([hidden]){display:block;text-align:center;color:var(--v);font-size:14px;padding-top:10px;text-underline-offset:3px}
+#variants:not([hidden]) + #preview{max-width:min(100%,max(260px,calc(75dvh - 218px)))}

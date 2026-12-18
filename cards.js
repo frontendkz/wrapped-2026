@@ -23,7 +23,32 @@ function highlight(row) {
   return 'Мой год в чате';
 }
 
-async function makeCard(row) {
+const variants = q('#variants'), original = q('#original');
+const modes = { popular:'По реакциям', replies:'По ответам', fun:'Юмор', stats:'Без цитаты' };
+function caption(quote) {
+  if (quote.kind === 'fun') return '😁  🤣   ·   ' + quote.fun;
+  if (quote.kind === 'replies') return 'Ответов: ' + quote.replies;
+  return 'Реакций: ' + quote.reactions;
+}
+
+// Keep complete words and shrink only until the entire quote fits.
+function wrapQuote(ctx, message) {
+  const words = message.split(' ');
+  for (let size=66; size>=24; size-=2) {
+    ctx.font = '800 '+size+'px "Manrope Variable",sans-serif';
+    const lines = [''];
+    for (const word of words) {
+      const current = lines.at(-1);
+      const next = current ? current+' '+word : word;
+      if (current && ctx.measureText(next).width>862) lines.push(word);
+      else lines[lines.length-1] = next;
+    }
+    if (lines.length*size*1.24<=250 && lines.every(l=>ctx.measureText(l).width<=862)) return {lines,size};
+  }
+  throw new Error('Quote exceeds card');
+}
+
+async function makeCard(row, quote=cardQuotes.get(row[0])?.[0]) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1350;
@@ -54,13 +79,19 @@ async function makeCard(row) {
   ctx.textAlign='right';
   text('01.01 — 17.12',1016,112,34,paper,360,700);
   ctx.textAlign='left';
-  text('Wrapped',58,324,140,paper,605);
-  text('2026',58,472,158,lime);
+  if (quote) {
+    text('Wrapped',60,267,108,paper,474);
+    text('2026',550,267,108,lime,257);
+  } else {
+    text('Wrapped',58,324,140,paper,605);
+    text('2026',58,472,158,lime);
+  }
   // The same two speech bubbles as the cover, drawn at export resolution.
   ctx.save();
-  ctx.translate(728,218);
+  ctx.translate(quote?837:728,quote?178:218);
   ctx.rotate(.15);
-  ctx.scale(.93,.93);
+  const scale=quote ? 0.56 : 0.93;
+  ctx.scale(scale,scale);
   ctx.translate(0,-44);
   for (const [color,path] of [
     ['#ff7249','M90 65H325V225H290V265L235 225H90Z'],
@@ -74,14 +105,30 @@ async function makeCard(row) {
   ctx.lineWidth=16;
   ctx.stroke(new Path2D('M62 91l24-24 24 24m56 0 24-24 24 24M80 114v18h18v15h78v-15h18v-18'));
   ctx.restore();
-  rect(0,548,1080,802,0,paper);
-  text(row[0],60,680,87,ink);
-  text(highlight(row),64,750,46,purple);
-  rect(64,806,952,3,0,ink);
+  if (quote) {
+    rect(0,338,1080,1012,0,paper);
+    text(row[0],60,438,78,ink);
+    text(highlight(row),64,503,42,purple);
+    rect(60,550,960,366,38,ink);
+    ctx.fill(new Path2D('M96 903L96 950L165 903Z'));
+    const {lines,size} = wrapQuote(ctx,quote.text);
+    const step = size*1.24;
+    const first = 691-(lines.length-1)*step/2+size*0.32;
+    lines.forEach((line,i)=>text(line,106,first+i*step,size,paper,868));
+    text(quote.date+'  /  2026',106,871,32,lime,395,700);
+    ctx.textAlign='right';
+    text(caption(quote),974,871,36,lime,432);
+    ctx.textAlign='left';
+  } else {
+    rect(0,548,1080,802,0,paper);
+    text(row[0],60,680,87,ink);
+    text(highlight(row),64,750,46,purple);
+    rect(64,806,952,3,0,ink);
+  }
   labels.forEach((label,i)=>{
-    const x=64+(i%3)*326,y=937+Math.floor(i/3)*191;
-    text(row[i+1],x,y,102,ink,295);
-    text(label,x,y+52,34,ink,295,650);
+    const x=64+(i%3)*326,y=quote ? 1028+Math.floor(i/3)*130 : 937+Math.floor(i/3)*191;
+    text(row[i+1],x,y,quote ? 74 : 102,ink,295);
+    text(label,x,y+(quote ? 43 : 52),34,ink,295,650);
   });
   rect(0,1238,1080,112,0,lime);
   text('frontendkz.github.io/wrapped-2026',64,1309,40,ink);
@@ -96,21 +143,42 @@ function releasePreview() {
   activeFile=null;
 }
 
-async function openCard(row) {
+function openCard(row, mode) {
+  const options = [...(cardQuotes.get(row[0]) || []),null];
+  const selected = options.find(item=>(item?.kind || 'stats')===mode);
+  variants.replaceChildren();
+  variants.hidden=options.length===1;
+  for (const item of options) {
+    const button=document.createElement('button');
+    button.value=item?.kind || 'stats';
+    button.textContent=modes[button.value];
+    button.onclick=()=>renderCard(row,item);
+    variants.append(button);
+  }
+  if (!personal.open) personal.showModal();
+  personal.scrollTop=0;
+  renderCard(row,selected===undefined ? options[0] : selected);
+}
+
+async function renderCard(row,quote) {
   const current = ++revision;
   releasePreview();
+  const mode=quote?.kind || 'stats';
+  for (const button of variants.children) button.setAttribute('aria-pressed',button.value===mode);
   activeUrl=cardBase+encodeURIComponent(row[0]);
+  if (mode!==(cardQuotes.get(row[0])?.[0]?.kind || 'stats')) activeUrl+='/'+mode;
+  original.hidden=!quote;
+  if (quote) original.href='https://t.me/frontendkz/'+quote.id;
+  if (location.hash.startsWith('#card/')) history.replaceState(null,'','#card/'+activeUrl.slice(cardBase.length));
   manualLink.hidden=true;
   q('.cardActions').hidden=true;
   statusLine.textContent='Готовим карточку…';
-  personal.showModal();
-  personal.scrollTop=0;
   try {
-    const blob=await makeCard(row);
+    const blob=await makeCard(row,quote);
     if (current!==revision) return;
     save.download='Frontend-KZ-2026-'+row[0].replace(/[^\p{L}\p{N}_-]+/gu,'')+'.png';
     save.href=preview.src=URL.createObjectURL(blob);
-    preview.alt=[row[0],highlight(row),...labels.map((label,i)=>label+' '+row[i+1])].join('. ');
+    preview.alt=[row[0],highlight(row),...(quote?[quote.text,caption(quote)]:[]),...labels.map((label,i)=>label+' '+row[i+1])].join('. ');
     preview.hidden=false;
     if (navigator.share && navigator.canShare && typeof File==='function') {
       const file=new File([blob],save.download,{type:'image/png'});
@@ -155,10 +223,11 @@ personal.onclose=()=>{
 };
 function fromLink() {
   if (!location.hash.startsWith('#card/')) return;
+  const [key,mode]=location.hash.slice(6).split('/');
   let name;
-  try { name=decodeURIComponent(location.hash.slice(6)); } catch { return; }
+  try { name=decodeURIComponent(key); } catch { return; }
   const row=people.find(person=>person[0]===name);
-  if (row) openCard(row);
+  if (row) openCard(row,mode);
   else q('#mine').scrollIntoView();
 }
 addEventListener('hashchange',fromLink);

@@ -58,6 +58,7 @@
 <p>Считали с 1 января до 16:30 17 декабря 2026 года по Алматы. Из 13 728 записей убрали 7 служебных событий, 4 сообщения за 31 декабря и 261 сообщение ботов и канала. Медиа и пересылки оставили. Медиана за день — 25 сообщений, включая дни тишины.</p>
 <p>Каждый аккаунт считали отдельно. Ники и публичные имена взяли из Telegram. Удалённым аккаунтам оставили номер в рейтинге, тёзкам добавили цифру через точку.</p>
 <p>Время ответа считали до первого прямого ответа другого человека. В длину ветки включили первое сообщение и все ответы, даже самому себе. Реакции взяли на момент выгрузки.</p>
+<p>Для карточек выбрали короткие реплики до 170 символов. Пропустили пересылки, ссылки, контакты и часть чувствительных тем. Из подходящих сообщений взяли то, у которого больше всего реакций. Если реакций нет, считали прямые ответы. Для второй цитаты выбрали другую реплику с максимумом 😁 и 🤣.</p>
 <details><summary>По каким словам считали темы</summary><p>ИИ и инструменты<br><code>\b(?:ии|ai|gpt\w*|chatgpt\w*|claude\w*|codex\w*|cursor|gemini|llm\w*|copilot|нейро\w*|вайбкод\w*|вайб-код\w*|клод(?:а|у|ом|е)?|чатгпт\w*|искусственн\w* интеллект\w*)\b</code></p><p>Найм и поиск работы<br><code>\b(?:ваканси\w*|собес\w*|резюме|интервью|офф?ер\w*|наним\w*|найм\w*|рекрутер\w*|ищуработу|ищу работу|cv|hr)\b</code></p><p>Деньги<br><code>\b(?:зп|зарплат\w*|вилк[аиуеой]+|тенге|оклад\w*|доллар\w*)\b|₸</code></p><p>React<br><code>\b(?:react(?:js)?|реакт(?:а|е|ом|у)?)\b</code></p><p>Vue<br><code>\b(?:vue(?:js)?|вью(?:шка|х[аиу])?)\b</code></p><p>Angular<br><code>\b(?:angular\w*|ангуляр\w*)\b</code></p><p>TypeScript<br><code>\b(?:typescript|ts|тайпскрипт\w*)\b</code></p><p>JavaScript<br><code>\b(?:javascript|(?&lt;!\.)js|джаваскрипт\w*)\b</code></p></details></details>
 <p><a class="tg" href="https://t.me/frontendkz/400073" target="_blank" rel="noopener noreferrer">Вернуться в тот самый четверг<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2 10 10 2M2 2h8v8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></p></footer></main>
 <script>
@@ -65,7 +66,9 @@ const people=[["@tg_asain", 723, 111, 179, 465, 384, 126], ["@kwinston", 575, 90
 </script>
 <dialog id="personal" aria-labelledby="cardTitle">
   <div class="cardTop"><h2 id="cardTitle">Твой Wrapped</h2><button id="dismiss" aria-label="Закрыть карточку"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16L16 4" stroke="currentColor" stroke-width="2"/></svg></button></div>
+  <div id="variants" role="group" aria-label="Вариант карточки" hidden></div>
   <img id="preview" alt="" width="1080" height="1350" hidden>
+  <a id="original" target="_blank" rel="noopener noreferrer" hidden>Открыть сообщение в Telegram</a>
   <p id="cardStatus" role="status"></p>
   <div class="cardActions" hidden>
     <a id="save">Скачать PNG</a>
@@ -75,6 +78,7 @@ const people=[["@tg_asain", 723, 111, 179, 465, 384, 126], ["@kwinston", 575, 90
   <button id="copyLink">Скопировать ссылку на карточку</button>
   <input readonly hidden id="manualLink" aria-label="Ссылка на карточку">
 </dialog>
+<script src="quotes.js"></script>
 <script src="cards.js"></script>
 <script src="wrapped.js"></script>
 </html>
