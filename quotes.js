@@ -481,5 +481,7 @@ const cardQuotes = new Map([
 ["@jessups", [{"id": 401486, "kind": "popular", "date": "12.12", "text": "Какой наивный не испорченный Назаровым Батон 😭😭😭", "reactions": 2, "fun": 2, "replies": 1}]],
 ["@azhigovusman", [{"id": 401483, "kind": "replies", "date": "12.12", "text": "да, но без опыта сейчас тяжело пройти через фильтры", "reactions": 0, "fun": 0, "replies": 1}]],
 ["@bokozta", [{"id": 401625, "kind": "popular", "date": "16.12", "text": "сортишь по количеству скачиваний и по галочке проверено", "reactions": 1, "fun": 0, "replies": 0}]],
-["@callmecode", [{"id": 401639, "kind": "replies", "date": "16.12", "text": "не помог", "reactions": 0, "fun": 0, "replies": 1}]]
+["@callmecode", [{"id": 401639, "kind": "replies", "date": "16.12", "text": "не помог", "reactions": 0, "fun": 0, "replies": 1}]],
+["@ilydanM", [{"id": 401785, "kind": "popular", "date": "21.12", "text": "О прикольно, коллега", "reactions": 1, "fun": 0, "replies": 0}]],
+["@volgin01", [{"id": 401838, "kind": "popular", "date": "21.12", "text": "пацаны, вот сборка мебели всегда актуальна пойдём туда", "reactions": 1, "fun": 0, "replies": 0}]]
 ]);
