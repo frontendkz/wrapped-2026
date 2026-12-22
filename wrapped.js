@@ -98,6 +98,7 @@ const dates = days.map((_,i) => new Date(2026,0,i+1));
 const mondayIndex = date => (date.getDay()+6)%7;
 const monthNames = Array.from({length:12},(_,m) => new Date(2026,m,1).toLocaleString('ru',{month:'long'}));
 monthNames.forEach((name,i) => month.add(new Option(name[0].toUpperCase()+name.slice(1),i)));
+const thresholds = {bar:[1,30,100,200,400], juniors:[1,3,6,12,20]}[document.documentElement.dataset.edition] || [1,10,30,75,150];
 const peak = Math.max(...days.map(d=>d[0]));
 let selected = days.findIndex(([n]) => n === peak);
 const dateFormat = new Intl.DateTimeFormat("ru",{day:"numeric",month:"long"});
@@ -141,7 +142,7 @@ function renderCalendar() {
     b.setAttribute('aria-pressed','false');
     b.title = stats(i);
     b.setAttribute('aria-label',b.title);
-    const level = [1,10,30,75,150].filter(x=>n>=x).length;
+    const level = thresholds.filter(x=>n>=x).length;
     b.style.background = ['#e2dfd7','#d9d0fd','#b8a8fb','#6945df','#4921d9','#ff7249'][level];
     if (level===3 || level===4) b.className = 'deep';
     if (mobile.matches && date.getDate()===1) b.style.gridColumn = mondayIndex(date)+1;

@@ -308,3 +308,19 @@ html:has(#personal[open]){overflow:hidden}
 #variants button[aria-pressed="true"]{background:var(--v);color:white}
 #original:not([hidden]){display:block;text-align:center;color:var(--v);font-size:14px;padding-top:10px;text-underline-offset:3px}
 #variants:not([hidden]) + #preview{max-width:min(100%,max(260px,calc(75dvh - 218px)))}
+
+/* Switch between independent chat editions. */
+.editions{display:flex;gap:5px;margin:0 0 18px;width:fit-content;background:#eae6dc;padding:4px;border-radius:14px}
+.editions a{display:flex;align-items:center;padding:8px 16px;min-height:42px;font-size:15px;font-weight:750;text-decoration:none;border-radius:10px}
+.editions a:hover{color:var(--v)}
+.editions [aria-current]{background:#211d2e;color:white}
+.editions [aria-current]:hover{color:var(--l)}
+[data-edition="bar"]{--weeks:52}
+@media(min-width:801px) and (pointer:fine){#axis{grid-template-columns:repeat(var(--weeks,51),1fr)}}
+@media(max-width:740px){
+ [data-edition] nav{flex-wrap:wrap}
+ [data-edition] nav .brand{width:100%;font-size:clamp(16px,4.7vw,20px)}
+ .editions{width:100%;gap:2px}
+ .editions a{flex:auto;justify-content:center;padding:6px;font-size:clamp(12px,3.6vw,15px)}
+ [data-edition] header .num{font-size:clamp(21px,6.7vw,39px)}
+}

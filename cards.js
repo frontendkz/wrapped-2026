@@ -6,7 +6,9 @@ const save = q('#save'), share = q('#share'), sendLink = q('#sendLink');
 const copyLink = q('#copyLink'), manualLink = q('#manualLink');
 const labels = ['Сообщения','Активные дни','Реакции','Ответы другим','Ответы мне','Адресаты'];
 const categories = ['по сообщениям','по активным дням','по реакциям','по ответам другим','по ответам мне','по числу адресатов'];
-const cardBase = 'https://frontendkz.github.io/wrapped-2026/#card/';
+const {edition='',name:chatName='Frontend KZ',chat:chatSlug='frontendkz',end:editionEnd='17.12'} = document.documentElement.dataset;
+const editionPath = 'frontendkz.github.io/wrapped-2026' + (edition ? '/'+edition : '');
+const cardBase = 'https://'+editionPath+'/#card/';
 let activeFile, activeUrl, revision = 0;
 const logo = q('nav img');
 
@@ -102,9 +104,9 @@ async function makeCard(row, quote) {
   ctx.clip();
   ctx.drawImage(logo,62,56,88,88);
   ctx.restore();
-  text('Frontend KZ',172,116,46,paper);
+  text(chatName,172,116,46,paper,545);
   ctx.textAlign='right';
-  text('01.01 — 17.12',1016,112,34,paper,360,700);
+  text('01.01 — '+editionEnd,1016,112,34,paper,360,700);
   ctx.textAlign='left';
   if (quote) {
     text('Wrapped',60,267,108,paper,474);
@@ -158,7 +160,7 @@ async function makeCard(row, quote) {
     text(label,x,y+(quote ? 43 : 52),34,ink,295,650);
   });
   rect(0,1238,1080,112,0,lime);
-  text('frontendkz.github.io/wrapped-2026',64,1309,40,ink);
+  text(editionPath,64,1309,40,ink);
   // Chrome can defer the first HTMLCanvasElement.toBlob until an idle period.
   // Keep text rendering on the document canvas for consistent font metrics.
   if (typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype.convertToBlob) {
@@ -213,7 +215,7 @@ async function renderCard(row,quote,primary,offline=false) {
   activeUrl=cardBase+encodeURIComponent(row[0]);
   if (offline || mode!==(primary?.kind || 'stats')) activeUrl+='/'+mode;
   original.hidden=!quote;
-  if (quote) original.href='https://t.me/frontendkz/'+quote.id;
+  if (quote) original.href='https://t.me/'+chatSlug+'/'+quote.id;
   if (location.hash.startsWith('#card/')) history.replaceState(null,'','#card/'+activeUrl.slice(cardBase.length));
   manualLink.hidden=true;
   q('.cardActions').hidden=true;
@@ -221,7 +223,7 @@ async function renderCard(row,quote,primary,offline=false) {
   try {
     const blob=await makeCard(row,quote);
     if (current!==revision) return;
-    save.download='Frontend-KZ-2026-'+row[0].replace(/[^\p{L}\p{N}_-]+/gu,'')+'.png';
+    save.download='Frontend-KZ-2026-'+(edition ? edition+'-' : '')+row[0].replace(/[^\p{L}\p{N}_-]+/gu,'')+'.png';
     save.href=preview.src=URL.createObjectURL(blob);
     preview.alt=[row[0],highlight(row),...(quote?[quote.text,caption(quote)]:[]),...labels.map((label,i)=>label+' '+row[i+1])].join('. ');
     preview.hidden=false;
@@ -231,7 +233,7 @@ async function renderCard(row,quote,primary,offline=false) {
     }
     share.hidden=!activeFile;
     sendLink.hidden=!!activeFile;
-    sendLink.href='https://t.me/share/url?'+new URLSearchParams({url:activeUrl,text:'Мой Frontend KZ Wrapped 2026'});
+    sendLink.href='https://t.me/share/url?'+new URLSearchParams({url:activeUrl,text:'Мой '+chatName+' Wrapped 2026'});
     q('.cardActions').hidden=false;
     statusLine.textContent=offline ? 'Цитаты не загрузились. Доступна карточка со статистикой.' : '';
   } catch {
