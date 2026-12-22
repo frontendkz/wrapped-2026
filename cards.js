@@ -174,6 +174,9 @@ async function makeCard(row, quote) {
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob ? resolve(blob) : reject(new Error('PNG')), 'image/png'));
 }
 
+// Keep only the current dialog’s variants. Object URLs still belong to the preview.
+const cardBlobs = new Map();
+
 function releasePreview() {
   if (preview.src) URL.revokeObjectURL(preview.src);
   preview.removeAttribute('src');
@@ -184,6 +187,7 @@ function releasePreview() {
 
 async function openCard(row, mode) {
   const request = ++revision;
+  cardBlobs.clear();
   releasePreview();
   variants.hidden=original.hidden=copyLink.hidden=manualLink.hidden=true;
   q('.cardActions').hidden=true;
@@ -221,8 +225,9 @@ async function renderCard(row,quote,primary,offline=false) {
   q('.cardActions').hidden=true;
   statusLine.textContent='Готовим карточку…';
   try {
-    const blob=await makeCard(row,quote);
+    const blob=cardBlobs.get(mode) || await makeCard(row,quote);
     if (current!==revision) return;
+    cardBlobs.set(mode,blob);
     save.download='Frontend-KZ-2026-'+(edition ? edition+'-' : '')+row[0].replace(/[^\p{L}\p{N}_-]+/gu,'')+'.png';
     save.href=preview.src=URL.createObjectURL(blob);
     preview.alt=[row[0],highlight(row),...(quote?[quote.text,caption(quote)]:[]),...labels.map((label,i)=>label+' '+row[i+1])].join('. ');
@@ -265,6 +270,7 @@ q('#dismiss').onclick=()=>personal.close();
 personal.onclose=()=>{
   if (personal.open) return;
   revision++;
+  cardBlobs.clear();
   releasePreview();
   if(location.hash.startsWith('#card/')) history.replaceState(null,'','#mine');
 };
